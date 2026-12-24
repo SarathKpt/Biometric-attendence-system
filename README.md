@@ -31,6 +31,9 @@ Desktop apps for Windows, Linux and Mac (complete system, no server needed):
 | `BioAttend-<version>-macos-arm64.dmg` | Mac with Apple Silicon (M1–M4) |
 | `BioAttend-<version>-macos-x86_64.dmg` | Mac with an Intel processor |
 
+To publish installers from this fork, commit the version you want to release, then push a version tag such as
+`v1.0.10`. GitHub Actions builds the Windows, Linux and macOS packages and attaches them to the fork's Releases page.
+
 ## Installation
 
 **Production:** see **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. It covers Docker Compose (recommended), a Linux server with
