@@ -5,7 +5,7 @@ and fingerprints in sync across all your devices, collects every punch (live), a
 attendance reports with Excel export. Run it as a desktop app on **Windows, Linux or Mac**, or on a server with Docker.
 
 **[Website](https://sousvkeet.github.io/Biometric-attendence-system/)** ·
-**[Download](https://github.com/sousvkeet/Biometric-attendence-system/releases/latest)** ·
+**[Download](https://github.com/SarathKpt/Biometric-attendence-system/releases/latest)** ·
 [Windows](docs/WINDOWS_APP.md) · [Linux](docs/LINUX_APP.md) · [Mac](docs/MAC_APP.md) · [Server](docs/DEPLOYMENT.md)
 
 ![BioAttend dashboard: attendance summary, 7-day chart, device status and live punches](docs/assets/screenshots/dashboard.png)
@@ -16,7 +16,7 @@ Works with ZKTeco standalone terminals that use the ZKTeco TCP/IP protocol (port
 ## Download
 
 Desktop apps for Windows, Linux and Mac (complete system, no server needed):
-**[Releases](https://github.com/sousvkeet/Biometric-attendence-system/releases/latest)**
+**[Releases](https://github.com/SarathKpt/Biometric-attendence-system/releases/latest)**
 
 | File | For |
 |---|---|
