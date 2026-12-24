@@ -56,6 +56,7 @@ class DayRecord:
     off_day: str = ""
     holiday_name: str = ""
     leave_code: str = ""
+    leave_name: str = ""
     in_progress: bool = False   # one punch, shift not over yet ("in office")
     out_missing: bool = False   # one punch and the shift is over
     short_hours: bool = False   # in + out, but worked less than the shift's full-day minutes
@@ -87,6 +88,11 @@ class DayRecord:
         if self.status == "L" and self.leave_code:
             return self.leave_code
         return self.status
+
+    @property
+    def matrix_merged(self):
+        """Days without punches can use one tall status cell in the printable matrix."""
+        return not self.punches and self.status in {"A", "L", "H", "WO"}
 
     @property
     def css(self):
@@ -136,13 +142,17 @@ def compute_attendance(employees, start, end, today=None, now=None):
     ids = [e.pk for e in employees]
 
     holidays = dict(Holiday.objects.filter(date__range=(start, end)).values_list("date", "name"))
+    if settings_obj.second_saturday_holiday:
+        for d in daterange(start, end):
+            if d.weekday() == 5 and 8 <= d.day <= 14:
+                holidays.setdefault(d, "Second Saturday")
     leaves = defaultdict(dict)
     for lr in LeaveRequest.objects.filter(
         employee_id__in=ids, status=LeaveRequest.STATUS_APPROVED, start_date__lte=end, end_date__gte=start
     ).select_related("leave_type"):
         for d in lr.dates():
             if start <= d <= end:
-                leaves[lr.employee_id][d] = lr.leave_type.code
+                leaves[lr.employee_id][d] = (lr.leave_type.code, lr.leave_type.name)
 
     first_seen = dict(
         AttendanceLog.objects.filter(employee_id__in=ids).values("employee_id")
@@ -187,9 +197,10 @@ def compute_attendance(employees, start, end, today=None, now=None):
         for d in daterange(start, end):
             detected = day_shift[emp.pk].get(d)
             shift = detected or shifts[emp.pk]
+            leave_code, leave_name = leaves[emp.pk].get(d, ("", ""))
             rec = _compute_day(
                 d, shift, shift.weekly_off_set, punches[emp.pk].get(d, []), holidays.get(d, ""),
-                leaves[emp.pk].get(d, ""), today, first_date, now,
+                leave_code, today, first_date, now, leave_name=leave_name,
             )
             rec.shift_auto = detected is not None
             days[d] = rec
@@ -238,8 +249,11 @@ def detect_shift_sessions(times, shifts):
     return sessions
 
 
-def _compute_day(d, shift, offs, punches, holiday, leave_code, today, first_date, now):
-    rec = DayRecord(date=d, punches=punches, holiday_name=holiday, leave_code=leave_code, shift_name=shift.name)
+def _compute_day(d, shift, offs, punches, holiday, leave_code, today, first_date, now, leave_name=""):
+    rec = DayRecord(
+        date=d, punches=punches, holiday_name=holiday, leave_code=leave_code,
+        leave_name=leave_name, shift_name=shift.name,
+    )
     off = "H" if holiday else ("WO" if d.weekday() in offs else "")
     rec.expected_in, rec.expected_out = shift.expected_window(d)
 

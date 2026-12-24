@@ -12,7 +12,7 @@ from core.crud import SimpleCrud
 from core.decorators import safe_next, staff_required
 from core.pagination import paginate
 from core.excel import csv_response, xlsx_response
-from core.models import ActivityLog
+from core.models import ActivityLog, SystemSetting
 from core.timefmt import fmt_time
 from devices.models import Device
 from employees.models import Department, Designation, Employee
@@ -505,6 +505,33 @@ shift_crud = SimpleCrud(
 holiday_crud = SimpleCrud(Holiday, HolidayForm, "holiday", "Holidays",
                           [("Date", lambda o: o.date.strftime("%a, %d %b %Y")), ("Name", "name")],
                           ordering=["-date"])
+
+
+def holiday_list_view(request):
+    obj = SystemSetting.get()
+    qs = Holiday.objects.order_by("-date")
+    return render(request, "attendance/holiday_list.html", {
+        "crud": holiday_crud,
+        "rows": holiday_crud._rows(qs),
+        "headers": [column[0] for column in holiday_crud.columns],
+        "second_saturday_holiday": obj.second_saturday_holiday,
+    })
+
+
+holiday_crud.list_view = holiday_list_view
+
+
+@staff_required
+@require_POST
+def holiday_second_saturday(request):
+    obj = SystemSetting.get()
+    obj.second_saturday_holiday = request.POST.get("enabled") == "1"
+    obj.save(update_fields=["second_saturday_holiday"])
+    ActivityLog.log(request, "Second Saturday holiday rule updated", details="Enabled" if obj.second_saturday_holiday else "Disabled")
+    messages.success(request, "Second Saturdays are now holidays." if obj.second_saturday_holiday else "Second Saturday holidays turned off.")
+    return redirect("holiday_list")
+
+
 leavetype_crud = SimpleCrud(LeaveType, LeaveTypeForm, "leavetype", "Leave types",
                             [("Name", "name"), ("Code", "code"), ("Days / year", lambda o: o.annual_quota or "Unlimited"),
                              ("Paid", lambda o: o.paid_label)])
