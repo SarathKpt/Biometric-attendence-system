@@ -29,7 +29,24 @@ class HolidayForm(BootstrapMixin, forms.ModelForm):
 class LeaveTypeForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = LeaveType
-        fields = ["name", "code", "annual_quota", "is_paid"]
+        fields = ["name", "code", "annual_quota", "is_paid", "paid_percentage"]
+        widgets = {
+            "paid_percentage": forms.NumberInput(attrs={"min": 0, "max": 100, "step": 1}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["paid_percentage"].required = False
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("is_paid"):
+            data["paid_percentage"] = 0
+        else:
+            pct = data.get("paid_percentage")
+            if pct is None or pct < 1 or pct > 100:
+                self.add_error("paid_percentage", "Enter a percentage between 1 and 100 for paid leave.")
+        return data
 
 
 class ManualPunchForm(BootstrapMixin, forms.Form):

@@ -507,4 +507,4 @@ holiday_crud = SimpleCrud(Holiday, HolidayForm, "holiday", "Holidays",
                           ordering=["-date"])
 leavetype_crud = SimpleCrud(LeaveType, LeaveTypeForm, "leavetype", "Leave types",
                             [("Name", "name"), ("Code", "code"), ("Days / year", lambda o: o.annual_quota or "Unlimited"),
-                             ("Paid", lambda o: "Yes" if o.is_paid else "No")])
+                             ("Paid", lambda o: o.paid_label)])

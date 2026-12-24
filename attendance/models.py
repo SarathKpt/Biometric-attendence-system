@@ -2,6 +2,7 @@ import datetime as dt
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 WEEKDAY_CHOICES = [(0, "Mon"), (1, "Tue"), (2, "Wed"), (3, "Thu"), (4, "Fri"), (5, "Sat"), (6, "Sun")]
@@ -165,12 +166,30 @@ class LeaveType(models.Model):
     code = models.CharField(max_length=10, unique=True)
     annual_quota = models.PositiveIntegerField(default=0, help_text="Days per year (0 = unlimited).")
     is_paid = models.BooleanField(default=True)
+    paid_percentage = models.PositiveSmallIntegerField(
+        "Paid percentage (%)",
+        default=100,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Percentage of salary paid when this leave is taken (e.g. 100 for full pay, 50 for half pay).",
+    )
 
     class Meta:
         ordering = ["name"]
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        if not self.is_paid:
+            self.paid_percentage = 0
+        elif self.paid_percentage is None or self.paid_percentage < 1:
+            raise ValidationError({"paid_percentage": "Enter a percentage between 1 and 100 for paid leave."})
+
+    @property
+    def paid_label(self):
+        if not self.is_paid:
+            return "No"
+        return f"Yes ({self.paid_percentage}%)"
 
 
 class ReviewMixin(models.Model):

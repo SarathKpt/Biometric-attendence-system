@@ -176,16 +176,13 @@ def compute_attendance(employees, start, end, today=None, now=None):
     result = {}
     for emp in employees:
         first = first_seen.get(emp.pk)
-        # Attendance is counted from the join date, else the first punch; employees created in the portal
-        # count from their creation date. Device-imported people who never punched are not counted.
+        # Attendance is counted from the join date, else the earliest of first punch and creation/import date
+        # so active device-imported employees who have never punched are marked Absent from import.
         if emp.join_date:
             first_date = emp.join_date
-        elif first:
-            first_date = timezone.localtime(first).date()
-        elif not emp.source_device_id:
-            first_date = timezone.localtime(emp.created_at).date()
         else:
-            first_date = dt.date.max
+            created_date = timezone.localtime(emp.created_at).date()
+            first_date = min(timezone.localtime(first).date(), created_date) if first else created_date
         days = {}
         for d in daterange(start, end):
             detected = day_shift[emp.pk].get(d)
